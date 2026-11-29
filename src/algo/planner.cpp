@@ -249,7 +249,12 @@ bool Planner::findAbstractPlanInSearchTree() {
     }
 
     if (!foundAbstractPlan) {
-        Log::w("No abstract plan found. Problem is impossible ! Exiting.\n");
+        _no_plan_under_repetition_limit = _encoding.repetitionLimitMayExcludePlans();
+        if (_no_plan_under_repetition_limit) {
+            Log::w("No abstract plan found with at most %d repetition(s) of a recursive method among its ancestors.\n", _encoding.getAllowedRepetitions());
+        } else {
+            Log::w("No abstract plan found. Problem is impossible ! Exiting.\n");
+        }
         return false;
     }
 

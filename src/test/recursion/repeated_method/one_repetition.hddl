@@ -1,0 +1,6 @@
+; The plan: two steps with tool a, the second one the same method with the same arguments below the first.
+(define (problem one_repetition) (:domain repeat)
+  (:objects a b - tool)
+  (:htn :ordered-subtasks (and (work a)))
+  (:init (zero) (strong a) (weak b))
+)

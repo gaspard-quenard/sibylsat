@@ -146,6 +146,16 @@ foreach(case shared_parameter sibling_values ancestor_parameter)
     set_tests_properties(test_domination_${case} PROPERTIES PASS_REGULAR_EXPRESSION "Plan has been verified" RUN_SERIAL TRUE TIMEOUT 60)
 endforeach()
 
+# The rule on recursive methods and its fallback (src/test/recursion/repeated_method/domain.hddl): the only plan repeats
+# a method below itself with the same arguments, so the first search ends without a plan and the second one, with one
+# repetition allowed, finds it. In the problem without plan the second search ends with the proof.
+add_test(NAME test_recursion_one_repetition COMMAND sibylsat
+        ${CMAKE_SOURCE_DIR}/src/test/recursion/repeated_method/domain.hddl ${CMAKE_SOURCE_DIR}/src/test/recursion/repeated_method/one_repetition.hddl -vp=1)
+set_tests_properties(test_recursion_one_repetition PROPERTIES PASS_REGULAR_EXPRESSION "Searching again with 1 repetition.*Plan has been verified" RUN_SERIAL TRUE TIMEOUT 60)
+add_test(NAME test_recursion_no_plan COMMAND sibylsat
+        ${CMAKE_SOURCE_DIR}/src/test/recursion/repeated_method/domain.hddl ${CMAKE_SOURCE_DIR}/src/test/recursion/repeated_method/no_plan.hddl)
+set_tests_properties(test_recursion_no_plan PROPERTIES PASS_REGULAR_EXPRESSION "Searching again with 1 repetition.*Problem is impossible" RUN_SERIAL TRUE TIMEOUT 60)
+
 
 # Optimal mode (MaxSAT build): a method whose three actions are compiled into one macro action, and the method into
 # that action, must weigh three actions; the optimal plan uses the other method, with two

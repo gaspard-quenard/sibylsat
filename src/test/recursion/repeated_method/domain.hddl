@@ -1,0 +1,33 @@
+; The rule on recursive methods and its fallback.
+; work(?x) is done by a step with some tool ?y, then work(?y): the tool is chosen at each step and stays an argument
+; of the recursive method (two subtasks use it, so the parser does not move it to a method of its own).
+; Tool a is strong: each step with it moves the counter one up. Tool b is weak: a step with it spoils the counter.
+; So every plan makes a step with a twice: m_step(a, a) below m_step(a, a).
+; The first search keeps a recursive method from repeating one of its ancestors and ends without a plan; the search
+; is then made again with one repetition allowed.
+(define (domain repeat)
+  (:requirements :typing :hierarchy :negative-preconditions :method-preconditions)
+  (:types tool)
+  (:predicates (zero) (one) (two) (stuck) (finished) (strong ?t - tool) (weak ?t - tool))
+  (:task work :parameters (?x - tool))
+  (:task tick :parameters (?t - tool))
+
+  (:method m_step
+    :parameters (?x ?y - tool)
+    :task (work ?x)
+    :ordered-subtasks (and (tick ?y) (work ?y)))
+  (:method m_end
+    :parameters (?x - tool)
+    :task (work ?x)
+    :precondition (two)
+    :ordered-subtasks (and (finish)))
+
+  (:method tick_1 :parameters (?t - tool) :task (tick ?t) :precondition (and (strong ?t) (zero)) :ordered-subtasks (and (t01 ?t)))
+  (:method tick_2 :parameters (?t - tool) :task (tick ?t) :precondition (and (strong ?t) (one)) :ordered-subtasks (and (t12 ?t)))
+  (:method tick_bad :parameters (?t - tool) :task (tick ?t) :precondition (and (weak ?t) (zero)) :ordered-subtasks (and (tbad ?t)))
+
+  (:action t01 :parameters (?t - tool) :precondition (zero) :effect (and (not (zero)) (one)))
+  (:action t12 :parameters (?t - tool) :precondition (one) :effect (and (not (one)) (two)))
+  (:action tbad :parameters (?t - tool) :precondition (zero) :effect (and (not (zero)) (stuck)))
+  (:action finish :parameters () :precondition (not (stuck)) :effect (finished))
+)

@@ -92,6 +92,15 @@ private:
         bool hasDecodings(const USignature& fact, bool negated) const;
         const USigSet& getDecodings(const USignature& fact, bool negated) const;
     };
+public:
+    void setAllowedRepetitions(int repetitions) { _allowed_repetitions = repetitions; }
+    /** After a solve that found nothing: can the limit on repetitions be the reason? */
+    bool repetitionLimitMayExcludePlans() const {
+        if (_allowed_repetitions == 0) return _constrained_repetitions;
+        return _repetition_limit_holds != 0 && _sat.didAssumptionFail(_repetition_limit_holds);
+    }
+    int getAllowedRepetitions() const { return _allowed_repetitions; }
+private:
     struct PositionedMethod {
         Position* position;
         USignature signature;
@@ -182,6 +191,16 @@ private:
      * that recursive expansion has a finite search space.
      */
     void encodeRecursiveMethodAncestorDistinctness(Position& position);
+    /** At most `bound` of the literals hold, as long as `condition` is true (sequential counter). */
+    void encodeAtMost(const std::vector<int>& literals, int bound, int condition);
+    // How many of its ancestors a recursive method may repeat (same method, same arguments): 0 in the first search,
+    // one more in each search that follows a search without plan.
+    int _allowed_repetitions = 0;
+    // Whether the rule constrained any method: only then can it be the reason why no plan was found.
+    bool _constrained_repetitions = false;
+    // In the searches that allow repetitions, the limit holds through this literal, assumed in every solve: when no
+    // abstract plan exists and the proof does not use it, no plan exists whatever the number of repetitions.
+    int _repetition_limit_holds = 0;
 
 };
 

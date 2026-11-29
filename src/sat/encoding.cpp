@@ -1171,6 +1171,8 @@ std::vector<Encoding::PositionedMethod> Encoding::findMethodAncestorsWithSameNam
 
 void Encoding::encodeMethodMustDifferFromAncestors(Position& position, const USignature& method, const std::vector<PositionedMethod>& ancestors) {
     const int methodVar = _vars.getVariable(VarType::OP, position, method);
+    // With repetitions allowed: one literal per ancestor, true if it is selected with the same arguments.
+    std::vector<int> repetitions;
 
     for (const PositionedMethod& ancestor : ancestors) {
         const int ancestorVar = _vars.getVariable(VarType::OP, *ancestor.position, ancestor.signature);
@@ -1203,11 +1205,39 @@ void Encoding::encodeMethodMustDifferFromAncestors(Position& position, const USi
         }
 
         if (alreadyDifferent) continue;
+        if (_allowed_repetitions > 0) {
+            // "Both selected with the same arguments" no longer fails: it sets the literal that is counted below.
+            repetitions.push_back(_variable_allocator.allocateVariable());
+            clause.push_back(repetitions.back());
+            _sat.addClause(clause);
+            continue;
+        }
+        _constrained_repetitions = true;
         _sat.addClause(clause);
 
         // An exact symbolic match already makes the two method variables
         // mutually exclusive, so further ancestor clauses are redundant.
         if (clause.size() == 2) break;
+    }
+    if (static_cast<int>(repetitions.size()) <= _allowed_repetitions) return;
+    _constrained_repetitions = true;
+    if (_repetition_limit_holds == 0) _repetition_limit_holds = _variable_allocator.allocateVariable();
+    encodeAtMost(repetitions, _allowed_repetitions, _repetition_limit_holds);
+}
+
+void Encoding::encodeAtMost(const std::vector<int>& literals, int bound, int condition) {
+    const int numLiterals = static_cast<int>(literals.size());
+    if (numLiterals <= bound) return;
+    // reached[i][j]: at least j + 1 of the literals 0..i hold (this direction only).
+    std::vector<std::vector<int>> reached(numLiterals - 1, std::vector<int>(bound));
+    for (std::vector<int>& counts : reached) for (int& count : counts) count = _variable_allocator.allocateVariable();
+    for (int i = 0; i < numLiterals; i++) {
+        if (i > 0) _sat.addClause(-condition, -literals[i], -reached[i - 1][bound - 1]);   // a literal too many
+        if (i == numLiterals - 1) break;
+        _sat.addClause(-literals[i], reached[i][0]);
+        if (i == 0) continue;
+        for (int j = 0; j < bound; j++) _sat.addClause(-reached[i - 1][j], reached[i][j]);
+        for (int j = 1; j < bound; j++) _sat.addClause(-literals[i], -reached[i - 1][j - 1], reached[i][j]);
     }
 }
 
@@ -1243,6 +1273,7 @@ int Encoding::solve() {
     if (_params.isNonzero("plc"))
         _sat.setLearnCallback(/*maxLength=*/100, this, onClauseLearnt);
 
+    if (_repetition_limit_holds != 0) _sat.assume(_repetition_limit_holds);
     int result = _sat.solve();
 
     return result;

@@ -88,6 +88,21 @@ void run(Parameters& params) {
         Log::i("End after result %d\n", result);
     }
 
+    // The search keeps a recursive method that still has a free argument from repeating one of its ancestors (same
+    // method, same arguments). This rule can leave out every plan of a problem. As the paper describes, when the
+    // search then ends without a plan, the repetitions left out are put back and the search is made again: a method
+    // may repeat one more of its ancestors each time, so no plan is left out for good.
+    for (int repetitions = 1; result != 0 && params.isNonzero("repeatRecursiveMethods") && planner->foundNoPlanUnderRepetitionLimit(); repetitions++) {
+        Log::i("Searching again with %d repetition(s) allowed.\n", repetitions);
+        statistics.resetSearchStatistics();
+        planner.reset();
+        context.resetForNewSearch();
+        planner = std::make_unique<Planner>(params, *context.htn, *context.qConstants, *context.factAnalysis, context.mutexGroups.get(), context.tdg.get(), context.actionCosts.get(), context.macroActions.get(), statistics);
+        planner->setAllowedRepetitions(repetitions);
+        result = planner->findPlan();
+        Log::i("End after result %d\n", result);
+    }
+
     statistics.endTiming(TimingStage::TOTAL);
     statistics.print();
     planner->writeFormulaFile();

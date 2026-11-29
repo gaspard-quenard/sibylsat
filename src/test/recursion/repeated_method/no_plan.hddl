@@ -1,0 +1,8 @@
+; No plan: the goal asks for (zero), which the first step deletes for good, and for (finished), which needs two steps.
+; The second search ends with a proof that does not depend on the number of repetitions allowed.
+(define (problem no_plan) (:domain repeat)
+  (:objects a b - tool)
+  (:htn :ordered-subtasks (and (work a)))
+  (:init (zero) (strong a) (weak b))
+  (:goal (and (finished) (zero)))
+)

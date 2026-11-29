@@ -73,6 +73,7 @@ void Parameters::setDefaults() {
     setParam("mutex", "1"); // Filter possible effects of abstract tasks using mutexes
     setParam("macroActions", "1"); // Join consecutive actions in subtasks methods into a single macro action
     setParam("separateTasks", "0"); // Solve the initial tasks network incrementally (off by default: not part of the published planner)
+    setParam("repeatRecursiveMethods", "1"); // When no plan is found, search again with recursive methods allowed to repeat an ancestor once more
 
     // Parameters added for optimal solution using MaxSAT and the TDG heuristic
     setParam("optimal", "0"); // Find an optimal solution instead of just a solution 
@@ -126,6 +127,8 @@ void Parameters::printUsage() {
     Log::i(" -sibylsat=<0|1>     Use the sibylsat expansion method\n");
     Log::i(" -mutex=<0|1>        Filter possible effects of abstract tasks using mutexes\n");
     Log::i(" -macroActions=<0|1> Join consecutive actions in subtasks methods into a single macro action\n");
+    Log::i(" -repeatRecursiveMethods=<0|1> When the search ends without a plan although recursive methods were kept from\n");
+    Log::i("                     repeating an ancestor, search again with one more repetition allowed (0: report no plan)\n");
 
     // Optimal solution using MaxSAT and the TDG heuristic
     Log::i(" -optimal=<0|1>      Find an optimal solution instead of just a solution. Usually slower.\n");

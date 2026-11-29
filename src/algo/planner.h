@@ -61,6 +61,7 @@ private:
     const ActionCosts* _action_costs;
 
     const bool _separate_tasks;
+    bool _no_plan_under_repetition_limit = false;
     std::unique_ptr<SeparateTasksScheduler> _separate_tasks_scheduler;
     
     float _optimization_factor;
@@ -74,6 +75,14 @@ public:
     const bool mustRestartPlanner() const {
         return _separate_tasks_scheduler != nullptr && _separate_tasks_scheduler->mustRestartPlanner();
     }
+
+    /** How many of its ancestors a recursive method may repeat in this search. */
+    void setAllowedRepetitions(int repetitions) { _encoding.setAllowedRepetitions(repetitions); }
+    /**
+     * The search ended because no abstract plan exists, and the limit on the repetitions of recursive methods may be
+     * the reason: a plan may exist with one more repetition.
+     */
+    bool foundNoPlanUnderRepetitionLimit() const { return _no_plan_under_repetition_limit; }
 
 private:
     /**
