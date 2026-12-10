@@ -40,15 +40,16 @@ void RetroactivePruning::prune(const USignature& op, Position& position) {
         assert(currentPosition->hasAction(current.usig) || currentPosition->hasReduction(current.usig));
 
         Position* parentPosition = currentPosition->getParentPosition();
-        if (parentPosition == nullptr) {
-            // Top of the hierarchy hit
+        const auto predecessorsIt = currentPosition->getPredecessors().find(current.usig);
+        if (parentPosition == nullptr || predecessorsIt == currentPosition->getPredecessors().end()) {
+            // Top of the hierarchy hit. The top method has no predecessors: its position
+            // hangs below the artificial root position, which holds no operations.
             opsToRemove.insert(current);
             continue;
         }
 
         bool pruneSomeParent = false;
-        assert(currentPosition->getPredecessors().count(current.usig) || Log::e("%s has no predecessors!\n", TOSTR(current.usig)));
-        for (const auto& parent : currentPosition->getPredecessors().at(current.usig)) {
+        for (const auto& parent : predecessorsIt->second) {
             PositionedOp parentOp{parentPosition, parent};
             assert(parentPosition->hasAction(parent) || parentPosition->hasReduction(parent) || Log::e("%s@(%zu,%zu)\n", TOSTR(parent), parentPosition->getCreationIteration(), parentPosition->getPositionId()));
             const auto& siblings = currentPosition->getExpansions().at(parent);
