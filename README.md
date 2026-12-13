@@ -41,33 +41,19 @@ Note that the Makefile in the base directory is only supposed to be used for bui
 
 ## Running SibylSat with Docker
 
-SibylSat can be run inside a Docker container to avoid manual dependency management. This allows you to compile and run SibylSat in a controlled environment with all necessary dependencies and submodules pre-installed.
-
-### Building the Docker Image
-
-To build the Docker image, run the following command in the root directory of the SibylSat repository:
+Build the image (by default from the `bugfixes` branch; add `--no-cache` to rebuild with the latest version):
 
 ```bash
-docker build -t sibylsat .
+docker build -t sibylsat https://github.com/gaspard-quenard/sibylsat.git
 ```
 
-This command builds a Docker image called sibylsat, which contains all the required dependencies and the cloned SibylSat repository.
-
-### Running SibylSat in a Docker Container
-
-Once the Docker image is built, you can start the container and enter the Bash shell by running:
-
+Run the planner from the folder containing your domain and problem files:
 
 ```bash
-docker run -it sibylsat
+docker run --rm -v "$PWD":/data sibylsat domain.hddl problem.hddl [options]
 ```
 
-This command starts the container and drops you into an interactive Bash shell inside the Docker environment, directly inside the `sibylsat` repository.. From here, you can manually run SibylSat using the instructions provided in `Usage` sections.
-
-
-### Exiting the Docker Container
-
-To exit the Docker container, you can simply type `exit` in the terminal. This will stop the container and return you to your host environment.
+On Windows, use `"${PWD}:/data"` in PowerShell or `"%cd%:/data"` in cmd. To get a shell inside the container instead, add `-it --entrypoint bash`.
 
 ## Usage
 

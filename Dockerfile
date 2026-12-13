@@ -15,16 +15,12 @@ RUN apt-get update && apt-get install -y \
     git \
     && apt-get clean
 
-# Set up working directory
+# Clone and build SibylSat
+ARG BRANCH=bugfixes
+RUN git clone --depth 1 --branch ${BRANCH} https://github.com/gaspard-quenard/sibylsat.git /sibylsat
 WORKDIR /sibylsat
-
-# Clone the SibylSat repository (including submodules for the IPC benchmarks)
-RUN git clone --recurse-submodules https://github.com/gaspard-quenard/sibylsat.git /sibylsat # Clone into the /sibylsat directory
-
-WORKDIR /sibylsat
-
-# Build SibylSat
 RUN make
 
-# Switch to bash shell when container starts
-CMD ["/bin/bash"]
+# Run the planner on files mounted in /data
+WORKDIR /data
+ENTRYPOINT ["/sibylsat/sibylsat"]
